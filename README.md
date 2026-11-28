@@ -2,41 +2,56 @@
 
 # Tiny Tapeout Verilog Project Template
 
-- [Read the documentation for project](docs/info.md)
+<!---
+This file is used to generate your project datasheet. Please fill in the information below and delete any unused
+sections. You can also include images in this folder and reference them in the markdown.
+-->
 
-## What is Tiny Tapeout?
+## How it works
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+The design implements an **Izhikevich spiking neuron** in Q9.9 fixed point (18 bit, 9 integer / 9 fractional bits):
 
-To learn more and get started, visit https://tinytapeout.com.
+```
+dv = (0.04 v + 5) v + 140 - u + I        v <- v + dv * dt
+du = a (b v - u)                          u <- u + du * dt
+if v >= 30: spike -> v <- c, u <- u + d
+```
 
-## Set up your Verilog project
+* To save area, one **serial shift-add multiplier** is shared and the six products of every time step are computed one after another (about 116 clock cycles per step). The results are bit-exact with a fully combinational implementation.
+* The membrane potential (offset by +80 so it stays positive) is sent as a 12-bit word to a **Microchip MCP4921** DAC over SPI (mode 0,0, 16-bit frames: `0011` config nibble + 12 data bits).
+* Each time the DAC finishes a frame (CS rising edge) the neuron advances one step. SCK = f_clk / 8 (parameter `CLK_DIV` in `project.v`). Because of the pipeline, frame *k* carries the result of step *k-2*.
+* `pulse` is high from the start of the step in which the neuron spiked until the next step.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+### Pin map
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+| Pin | Function |
+|-----|----------|
+| ui[0], ui[1] | Neuron type `{sw1,sw0}`: 00 Regular Spiking, 01 Intrinsically Bursting, 10 Chattering, 11 Fast Spiking |
+| ui[2] | Input current: 0 → I = 10, 1 → I = 15 |
+| ui[3], ui[4] | Time step `{sw4,sw3}`: 0.0625 / 0.125 / 0.25 / 0.5 |
+| uo[0] | CS (active low) |
+| uo[1] | SCK |
+| uo[2] | SDI |
+| uo[3] | pulse (spike) |
 
-## Enable GitHub actions to build the results page
+## How to test
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+1. Reset the design (`rst_n` low for a few clock cycles) with a clock of up to ~10 MHz.
+2. Choose a neuron type, current and time step with `ui[4:0]`.
+3. Watch `uo[3]` for spikes and/or connect the MCP4921 (below) and look at its analog output on an oscilloscope.
 
-## Resources
+Simulation: `cd test && make` (needs cocotb and Icarus Verilog). The test decodes the SPI stream and compares it bit by bit with the Python model `test/izh_model.py`.
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+## External hardware
 
-## What next?
+MCP4921 12-bit SPI DAC:
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+| MCP4921 pin | Connect to |
+|-------------|-----------|
+| VDD, VREF (via 3.3 V supply) | 3.3 V |
+| CS | uo[0] |
+| SCK | uo[1] |
+| SDI | uo[2] |
+| LDAC | GND |
+| VSS | GND |
+| VOUT | oscilloscope / analog output |
