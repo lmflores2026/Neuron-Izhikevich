@@ -8,7 +8,7 @@ sections. You can also include images in this folder and reference them in the m
 The design implements an **Izhikevich spiking neuron** in Q9.9 fixed point (18 bit, 9 integer / 9 fractional bits):
 
 ```
-dv = (0.04 v + 5) v + 140 - u + I        v <- v + dv * dt
+dv = (0.04 v + 5) v + 140 - u + I         v <- v + dv * dt
 du = a (b v - u)                          u <- u + du * dt
 if v >= 30: spike -> v <- c, u <- u + d
 ```
