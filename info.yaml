@@ -8,7 +8,7 @@ project:
   clock_hz:     10000000      # 10 MHz
 
   # How many tiles your design occupies? A single tile is about 167x108 uM.
-  tiles: "1x2"          # Try 1x2 if the design does not fit in 1x1
+  tiles: "2x2"          # Try 1x2 if the design does not fit in 1x1
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_izhikevich_neuron"
