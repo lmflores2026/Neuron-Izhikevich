@@ -1,4 +1,5 @@
- * Copyright (c) 2026 Martin Flores
+/*
+* Copyright (c) 2026 Martin Flores
  * SPDX-License-Identifier: Apache-2.0
  */
 
