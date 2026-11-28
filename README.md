@@ -22,6 +22,9 @@ if v >= 30: spike -> v <- c, u <- u + d
 * Each time the DAC finishes a frame (CS rising edge) the neuron advances one step. SCK = f_clk / 8 (parameter `CLK_DIV` in `project.v`). Because of the pipeline, frame *k* carries the result of step *k-2*.
 * `pulse` is high from the start of the step in which the neuron spiked until the next step.
 
+  <img width="1350" height="686" alt="image" src="https://github.com/user-attachments/assets/95eefc8f-e3a3-4c8a-9b1c-72f4b3fc08ee" />
+
+
 ### Pin map
 
 | Pin | Function |
