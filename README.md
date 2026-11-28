@@ -1,6 +1,6 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Izhikevich neuron models with different types of oscillation, excitation levels, and integration constants.
 
 <!---
 This file is used to generate your project datasheet. Please fill in the information below and delete any unused
