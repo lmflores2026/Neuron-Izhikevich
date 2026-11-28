@@ -1,11 +1,12 @@
-/*
- * Copyright (c) 2024 Your Name
+ * Copyright (c) 2026 Martin Flores
  * SPDX-License-Identifier: Apache-2.0
  */
 
+// Izhikevich neuron with MCP4921 SPI DAC output.
+
 `default_nettype none
 
-module tt_um_example (
+module tt_um_izhikevich_neuron (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
     input  wire [7:0] uio_in,   // IOs: Input path
@@ -16,12 +17,44 @@ module tt_um_example (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+    wire rst = ~rst_n;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+    wire        CS, SCK, SDI, pulse;
+    wire [11:0] valor_a_DAC;
+    wire        frame_done;
+    wire        neuron_busy;
+
+    // Neuron: advances one step each time the DAC finishes a frame
+    Neurona_Izhikevich u1 (
+        .clk  (clk),
+        .rst  (rst),
+        .step (frame_done),
+        .sw0  (ui_in[0]),
+        .sw1  (ui_in[1]),
+        .sw2  (ui_in[2]),
+        .sw3  (ui_in[3]),
+        .sw4  (ui_in[4]),
+        .pulse(pulse),
+        .v2   (valor_a_DAC),
+        .busy (neuron_busy)
+    );
+
+    MCP4921 #(.CLK_DIV(4)) u2 (
+        .clk          (clk),
+        .rst          (rst),
+        .CS           (CS),
+        .SCK          (SCK),
+        .SDI          (SDI),
+        .valor_digital(valor_a_DAC),
+        .frame_done   (frame_done)
+    );
+
+    // Pin map
+    assign uo_out  = {4'b0000, pulse, SDI, SCK, CS};
+    assign uio_out = 8'h00;
+    assign uio_oe  = 8'h00;     // all bidirectional pins used as inputs
+
+    // List all unused inputs to prevent warnings
+    wire _unused = &{ena, uio_in, ui_in[7:5], neuron_busy, 1'b0};
 
 endmodule
