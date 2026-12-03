@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------
 // Izhikevich neuron, Q9.9 fixed point (18 bit), area-optimised for Tiny Tapeout.
 //
-//   dv = (0.04 v + 5) v + 140 - u + I        v += dv * dt
+//   dv = (0.04 v + 5) v + 140 - u + I         v += dv * dt
 //   du = a (b v - u)                          u += du * dt
 //
 // The arithmetic is bit-exact with the original fully combinational version
